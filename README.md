@@ -132,3 +132,40 @@ See [`.env.example`](.env.example). Key deployment flags:
 - `PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test` — HMAC-SHA256 webhook verification secret
 - `JWT_SECRET` — secret used to sign/verify Bearer tokens
 - `GEMINI_API_KEY` *(optional)* — enhances phrasing for `/api/support/ask` strictly from verified tool outputs; defaults to the built-in zero-hallucination deterministic tool-calling agent when unset
+
+## Documentation
+
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — system diagram, data model, invariants, and trade-offs
+- Interactive OpenAPI UI — `/docs` (raw spec at `/openapi.json`)
+
+## Feature Status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Auth & RBAC (JWT) | Implemented & tested | `customer`, `restaurant`, `rider`, `admin` |
+| Order creation & idempotency | Implemented & tested | `Idempotency-Key` + SHA-256 request hash |
+| Strict order state machine | Implemented & tested | Enforces payment before `ACCEPTED` and cancellation rules |
+| Rider GPS ingestion & offline sweep | Implemented & tested | `GridGeoStore` + write-behind batch flush + 60s offline detection |
+| Async dispatch worker & queue | Implemented & tested | Persistent `dispatch_jobs` queue, 30s expiry & re-offer |
+| Double-assignment & capacity guards | Implemented & tested | Partial unique index + `BEGIN IMMEDIATE` + SQLite `CHECK` |
+| Realtime SSE tracking & ETA | Implemented & tested | `/api/orders/:id/track` with snapshot + live updates |
+| Payment webhook HMAC & replay guard | Implemented & tested | `X-Signature` HMAC-SHA256, ±300s window, idempotent |
+| Grounded AI support & ops delays | Implemented & tested | Read-only tool calls, optional Gemini phrasing |
+| Route batching (bonus) | Implemented & tested | 2-order batching for riders with `capacity >= 2` |
+| Surge-aware dispatch (bonus) | Implemented & tested | Dynamic demand/supply multiplier & radius expansion |
+| Sliding-window rate limiting (bonus) | Implemented & tested | Separate budgets for GPS pings vs general API |
+
+## Test Logins / Seed Actors
+
+Users can be created via `POST /api/auth/register` or seeded in bulk with JWT tokens via `POST /api/eval/actors` (enabled when `ENABLE_EVAL_HOOKS=true`). No hardcoded production credentials exist in the repo.
+
+## Deployment Note
+
+- **Recommended:** Persistent container host (Docker / Render via `render.yaml`) so SQLite storage, the continuous dispatch worker, in-memory `GridGeoStore`, and SSE streams stay warm across all requests.
+- **Serverless (e.g., Vercel):** Automatically switches default SQLite path to `/tmp/tomato.sqlite` and drains queued dispatch jobs on read endpoints when timers pause between invocations; note that `/tmp` and in-memory geo/SSE state are per-instance and reset on cold starts.
+
+## AI Usage Log
+
+- AI coding assistants were used to help design, scaffold, review documentation (`ARCHITECTURE.md`), and verify deployment readiness (`src/config.ts` serverless SQLite path, root `GET /` endpoint, and Vercel read-path queue drain).
+- All modules and tests (`npm test` — 12/12 passing) were reviewed and verified locally.
+

@@ -108,6 +108,22 @@ export async function buildApp(configOverrides: Partial<AppConfig> = {}): Promis
   registerPaymentRoutes(app, paymentsService, ordersService, tdb, config);
   registerSupportRoutes(app, supportAgent, supportTools, tdb, config);
 
+  // On serverless platforms (e.g. Vercel), background setInterval timers may pause
+  // between requests. Drain pending queue jobs before offer/ops inspection reads
+  // while keeping order write requests strictly decoupled from dispatch.
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    app.addHook('onRequest', async (req) => {
+      const url = req.url.split('?')[0];
+      if (
+        (req.method === 'GET' && /\/api\/riders\/[^/]+\/offers$/.test(url)) ||
+        url === '/ready' ||
+        url === '/api/ops/metrics'
+      ) {
+        await dispatchWorker.tick();
+      }
+    });
+  }
+
   // Restore online riders into GeoStore from SQLite on startup
   ridersService.hydrateGeoStore();
 

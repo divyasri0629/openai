@@ -15,6 +15,20 @@ export function registerOpsRoutes(
   dispatchWorker: DispatchWorker,
   config: AppConfig,
 ): void {
+  app.get('/', async () => {
+    return {
+      service: 'tomato-backend',
+      status: 'ok',
+      version: '1.0.0',
+      docs: '/docs',
+      openapi: '/openapi.json',
+      health: '/health',
+      ready: '/ready',
+      surge: '/api/ops/surge',
+      timestamp: new Date().toISOString(),
+    };
+  });
+
   app.get('/health', async () => {
     return { status: 'ok', service: 'tomato-backend', timestamp: new Date().toISOString() };
   });

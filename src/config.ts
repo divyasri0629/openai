@@ -52,7 +52,11 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     host: process.env.HOST || '0.0.0.0',
     nodeEnv: process.env.NODE_ENV || 'development',
     logLevel: process.env.LOG_LEVEL || 'info',
-    databasePath: process.env.DATABASE_PATH || './data/tomato.sqlite',
+    databasePath:
+      process.env.DATABASE_PATH ||
+      (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+        ? '/tmp/tomato.sqlite'
+        : './data/tomato.sqlite'),
     jwtSecret: process.env.JWT_SECRET || 'tomato_dev_jwt_secret_change_in_prod',
     jwtExpiresInSeconds: parseIntEnv(process.env.JWT_EXPIRES_IN_SECONDS, 86400),
     paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || 'whsec_aiopen_r2_test',
