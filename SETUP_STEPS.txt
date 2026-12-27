@@ -1,0 +1,142 @@
+TOMATO BACKEND - STEP-BY-STEP SETUP GUIDE
+==========================================
+
+What you need before starting:
+- Node.js 22.5 or newer (Node.js 24 LTS recommended)
+  Download: https://nodejs.org/
+  Verify after installing by opening a terminal and running:
+    node -v
+    npm -v
+
+Note: No database installation (Postgres/Redis/Docker) is required.
+Tomato uses built-in SQLite (node:sqlite) and runs completely standalone.
+
+
+STEP 1: Extract the zip file
+----------------------------
+- Right-click tomato-backend.zip -> Extract All... (Windows)
+  or double-click it (macOS).
+- You should see a folder named "tomato" containing src/, tests/, scripts/,
+  package.json, README.md, etc.
+
+
+STEP 2: Open a terminal inside the "tomato" folder
+--------------------------------------------------
+Windows (PowerShell or Command Prompt):
+  cd path\to\tomato
+
+macOS / Linux:
+  cd path/to/tomato
+
+
+STEP 3: Install dependencies
+----------------------------
+Run:
+  npm install
+
+(Needs internet access once to download Fastify, Zod, Swagger UI, TypeScript.)
+
+
+STEP 4: Create your environment file (optional)
+-----------------------------------------------
+The app works out of the box with sensible defaults (port 3000,
+ENABLE_EVAL_HOOKS=true, PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test).
+
+If you want to customize settings:
+  Windows PowerShell:
+    Copy-Item .env.example .env
+
+  Windows CMD:
+    copy .env.example .env
+
+  macOS / Linux:
+    cp .env.example .env
+
+You can edit .env in any text editor (for example, set a custom JWT_SECRET or
+optional GEMINI_API_KEY).
+
+
+STEP 5: Build the project
+-------------------------
+Run:
+  npm run build
+
+This compiles TypeScript from src/ into dist/.
+
+
+STEP 6: Run the integration tests (verify everything works)
+-----------------------------------------------------------
+Run:
+  npm test
+
+Expected result: 12 tests pass, 0 fail.
+
+
+STEP 7: Start the server
+------------------------
+Using default settings:
+  npm start
+
+If you customized values in .env (Node 22+ / 24):
+  node --env-file=.env dist/server.js
+
+The server will listen at:
+  http://localhost:3000
+
+Check these URLs in a browser:
+  Health check : http://localhost:3000/health
+  Readiness    : http://localhost:3000/ready
+  API Docs     : http://localhost:3000/docs
+  OpenAPI JSON : http://localhost:3000/openapi.json
+
+
+STEP 8 (Optional): Run the load simulator
+-----------------------------------------
+Keep the server running in your first terminal.
+Open a SECOND terminal in the same "tomato" folder and run:
+
+  npm run simulate -- --url http://localhost:3000 --orders 200 --riders 100
+
+Or for the full 300-order stress test:
+
+  npm run simulate -- --url http://localhost:3000 --orders 300 --riders 100
+
+Note: If you hit HTTP 429 rate limiting from localhost during the simulator,
+restart the server with higher local limits:
+
+  Windows PowerShell:
+    $env:RATE_LIMIT_DEFAULT_PER_MIN="2000"
+    $env:RATE_LIMIT_LOCATION_PER_MIN="2000"
+    npm start
+
+  macOS / Linux:
+    RATE_LIMIT_DEFAULT_PER_MIN=2000 RATE_LIMIT_LOCATION_PER_MIN=2000 npm start
+
+
+STEP 9 (Optional): Run with Docker instead of local Node
+--------------------------------------------------------
+If Docker Desktop is installed:
+  docker compose up --build
+
+Then open http://localhost:3000/docs
+
+
+STOPPING THE SERVER
+-------------------
+Press Ctrl + C in the server terminal.
+The database is stored automatically in ./data/tomato.sqlite.
+To reset all data, stop the server and delete the ./data folder.
+
+
+TROUBLESHOOTING
+---------------
+1. "Cannot find module 'node:sqlite'" or syntax error on startup
+   -> Your Node.js version is too old. Install Node.js 24 LTS from nodejs.org.
+
+2. "EADDRINUSE: address already in use :::3000"
+   -> Another app is using port 3000. Run on another port:
+      PowerShell : $env:PORT="3001"; npm start
+      macOS/Linux: PORT=3001 npm start
+
+3. "npm is not recognized"
+   -> Close and reopen your terminal after installing Node.js.
