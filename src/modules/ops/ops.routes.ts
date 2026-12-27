@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { requireAuth } from '../../auth/jwt.js';
 import { AppConfig } from '../../config.js';
 import { TomatoDatabase } from '../../db/database.js';
+import { DASHBOARD_HTML } from '../../docs/dashboard.js';
 import { GeoStore } from '../../geo/geoStore.js';
 import { DispatchQueue } from '../dispatch/queue.js';
 import { computeSurge } from '../dispatch/surge.js';
@@ -15,7 +16,11 @@ export function registerOpsRoutes(
   dispatchWorker: DispatchWorker,
   config: AppConfig,
 ): void {
-  app.get('/', async () => {
+  app.get('/', async (req, reply) => {
+    const accept = String(req.headers.accept || '');
+    if (accept.includes('text/html') && !accept.trim().startsWith('application/json')) {
+      return reply.type('text/html; charset=utf-8').send(DASHBOARD_HTML);
+    }
     return {
       service: 'tomato-backend',
       status: 'ok',
